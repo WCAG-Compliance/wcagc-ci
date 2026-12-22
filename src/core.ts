@@ -1,7 +1,7 @@
 import {publishedRuleUrl} from "./published-rules.js";
 
 export type SeverityCounts={critical:number;serious:number;moderate:number;minor:number};
-export type Check={id:string;status:"QUEUED"|"RUNNING"|"COMPLETED"|"FAILED";verdict:"PASS"|"FAIL"|null;failOn:string;baselineMissing:boolean;counts:SeverityCounts;newCounts:SeverityCounts;fixedCount?:number;unchangedCount?:number;appUrl:string;failureReason?:string|null};
+export type Check={coverage?:{standard:string;catalogRevision:string;profile:string;tags:string[]}|null;id:string;status:"QUEUED"|"RUNNING"|"COMPLETED"|"FAILED";verdict:"PASS"|"FAIL"|null;failOn:string;baselineMissing:boolean;counts:SeverityCounts;newCounts:SeverityCounts;fixedCount?:number;unchangedCount?:number;appUrl:string;failureReason?:string|null};
 export type Finding={ruleId:string;impact:"critical"|"serious"|"moderate"|"minor";wcagSc:string[];url:string;helpUrl:string;target:string;failureSummary?:string|null;fingerprint:string;isNew:boolean};
 export type FetchLike=typeof fetch;
 export interface RunOptions{apiKey:string;urls:string[];failOn:"NEW_CRITICAL"|"ANY_CRITICAL"|"SERIOUS_OR_WORSE"|"NONE";setBaseline:boolean;timeoutMs:number;apiBaseUrl:string;context?:Record<string,unknown>}
@@ -19,7 +19,7 @@ export async function runCheck(options:RunOptions,deps:Dependencies):Promise<Res
  const findings=await json<Finding[]>(await deps.fetch(endpoint(options.apiBaseUrl,`/ci/checks/${created.id}/violations`),{headers:headers(options.apiKey)}));
  return {check,findings,summary:renderSummary(check),annotations:renderAnnotations(findings)};
 }
-export function renderSummary(c:Check){const n=c.newCounts??{critical:0,serious:0,moderate:0,minor:0};return `# wcagc CI check\n\n**Verdict: ${c.verdict??"FAIL"}**${c.baselineMissing?" — no baseline; NEW_CRITICAL fell back to ANY_CRITICAL.":""}\n\n| Severity | Findings | New |\n|---|---:|---:|\n| Critical | ${c.counts.critical} | ${n.critical} |\n| Serious | ${c.counts.serious} | ${n.serious} |\n| Moderate | ${c.counts.moderate} | ${n.moderate} |\n| Minor | ${c.counts.minor} | ${n.minor} |\n\n[Open the wcagc report](${c.appUrl})\n\n> ${coverage}\n`;}
+export function renderSummary(c:Check){const n=c.newCounts??{critical:0,serious:0,moderate:0,minor:0};return `# wcagc CI check\n\n${c.coverage?.standard??"WCAG (version not recorded)"}\n\n**Verdict: ${c.verdict??"FAIL"}**${c.baselineMissing?" — no baseline; NEW_CRITICAL fell back to ANY_CRITICAL.":""}\n\n| Severity | Findings | New |\n|---|---:|---:|\n| Critical | ${c.counts.critical} | ${n.critical} |\n| Serious | ${c.counts.serious} | ${n.serious} |\n| Moderate | ${c.counts.moderate} | ${n.moderate} |\n| Minor | ${c.counts.minor} | ${n.minor} |\n\n[Open the wcagc report](${c.appUrl})\n\n> ${coverage}\n`;}
 export function renderAnnotations(findings:Finding[]){return findings.map(f=>{const level=f.impact==="critical"||f.impact==="serious"?"error":f.impact==="moderate"?"warning":"notice";const fresh=f.isNew?"New ":"";return `::${level} title=${escape(`${fresh}${f.impact}: ${f.ruleId}`)}::${escape(`${f.url} — ${f.failureSummary??f.target??"Automated finding"}`)}`;});}
 export function toSarif(findings:Finding[]){
  const rules=[...new Map(findings.map(f=>[f.ruleId,{id:f.ruleId,name:f.ruleId,shortDescription:{text:`axe-core rule ${f.ruleId}`},helpUri:publishedRuleUrl(f.ruleId)??f.helpUrl}])).values()];
@@ -29,7 +29,7 @@ export function renderPrComment(result:Result){
  const fresh=result.findings.filter(f=>f.isNew);
  const fixed=result.check.fixedCount??0,unchanged=result.check.unchangedCount??result.findings.length-fresh.length;
  const rows=fresh.slice(0,5).map(f=>{const guide=publishedRuleUrl(f.ruleId);const rule=guide?`[\`${f.ruleId}\`](${guide})`:`\`${f.ruleId}\``;return `- ${rule} — ${f.url} — \`${f.target}\``;}).join("\n");
- return `<!-- wcagc-check -->\n## wcagc accessibility check\n\n**Verdict: ${result.check.verdict??"FAIL"}**\n\n${fresh.length} new findings since baseline · ${fixed} fixed · ${unchanged} unchanged\n\n${rows||"No new findings to list."}\n\n[Open the wcagc report](${result.check.appUrl})\n\n> ${coverage}\n`;
+ return `<!-- wcagc-check -->\n## wcagc accessibility check\n\n${result.check.coverage?.standard??"WCAG (version not recorded)"}\n\n**Verdict: ${result.check.verdict??"FAIL"}**\n\n${fresh.length} new findings since baseline · ${fixed} fixed · ${unchanged} unchanged\n\n${rows||"No new findings to list."}\n\n[Open the wcagc report](${result.check.appUrl})\n\n> ${coverage}\n`;
 }
 function pagePath(value:string){try{const url=new URL(value);return `${url.pathname||"/"}${url.search}`;}catch{return value;}}
 export function escape(value:string){return value.replace(/%/g,"%25").replace(/\r/g,"%0D").replace(/\n/g,"%0A").replace(/:/g,"%3A").replace(/,/g,"%2C");}

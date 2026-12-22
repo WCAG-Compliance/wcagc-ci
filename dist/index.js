@@ -42,6 +42,8 @@ function renderSummary(c) {
   const n = c.newCounts ?? { critical: 0, serious: 0, moderate: 0, minor: 0 };
   return `# wcagc CI check
 
+${c.coverage?.standard ?? "WCAG (version not recorded)"}
+
 **Verdict: ${c.verdict ?? "FAIL"}**${c.baselineMissing ? " \u2014 no baseline; NEW_CRITICAL fell back to ANY_CRITICAL." : ""}
 
 | Severity | Findings | New |
@@ -77,6 +79,8 @@ function renderPrComment(result) {
   }).join("\n");
   return `<!-- wcagc-check -->
 ## wcagc accessibility check
+
+${result.check.coverage?.standard ?? "WCAG (version not recorded)"}
 
 **Verdict: ${result.check.verdict ?? "FAIL"}**
 

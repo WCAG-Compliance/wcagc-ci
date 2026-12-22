@@ -34,6 +34,8 @@ function renderSummary(c) {
   const n = c.newCounts ?? { critical: 0, serious: 0, moderate: 0, minor: 0 };
   return `# wcagc CI check
 
+${c.coverage?.standard ?? "WCAG (version not recorded)"}
+
 **Verdict: ${c.verdict ?? "FAIL"}**${c.baselineMissing ? " \u2014 no baseline; NEW_CRITICAL fell back to ANY_CRITICAL." : ""}
 
 | Severity | Findings | New |
@@ -133,6 +135,7 @@ function renderCliTable(config, result) {
     `Moderate  ${check.counts.moderate}         ${fresh.moderate}`,
     `Minor     ${check.counts.minor}         ${fresh.minor}`,
     "",
+    check.coverage?.standard ?? "WCAG (version not recorded)",
     `Report: ${check.appUrl}`,
     `URLs: ${config.urls.length}`,
     "",

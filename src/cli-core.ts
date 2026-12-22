@@ -55,6 +55,7 @@ export function renderCliTable(config:CliConfig,result:Awaited<ReturnType<typeof
   `Moderate  ${check.counts.moderate}         ${fresh.moderate}`,
   `Minor     ${check.counts.minor}         ${fresh.minor}`,
   "",
+  check.coverage?.standard ?? "WCAG (version not recorded)",
   `Report: ${check.appUrl}`,
   `URLs: ${config.urls.length}`,
   "",
